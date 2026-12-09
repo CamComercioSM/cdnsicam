@@ -5,13 +5,13 @@
     const url = "https://astra.wati.io/widget/astra.js";
     if (document.getElementById(id) || document.querySelector('script[src^="' + url + '"]')) return;
     if (document.querySelector('script[src^="https://widget.wati.io/webchat.js"]')) {
-        console.warn("[CCSM] WATI clásico ya cargado; no se iniciará Astra simultáneamente.");
+        console.warn("[CCSM] WATI clasico ya cargado; no se iniciara Astra simultáneamente.");
         return;
     }
     const script = document.createElement("script");
     script.id = id;
     script.setAttribute("data-cfasync", "false");
-    script.setAttribute("data-mode", "ai_bar");
+    script.setAttribute("data-mode", "widget");
     script.setAttribute("data-from", "instruction");
     script.defer = true;
     script.src = url;
