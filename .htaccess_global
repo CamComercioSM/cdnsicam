@@ -5,12 +5,8 @@ RewriteEngine On
 RewriteCond %{HTTPS} off
 RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [L,R=301]
 
-# Recursos públicos del catálogo; no ampliar la exposición de IA interna.
-RewriteRule ^(ia/(aurora|claudIA|marIAc)/[^/]+\.(png|gif|jpe?g|svg)|soporte/(accesibilidad|whatsapp|chat|pqrs|push)\.js|style\.css)$ /cdnsicam/$1 [L,NC]
-RewriteRule ^catalogo$ /catalogo/ [R=301,L]
-
 # Configurar el directorio base para rutas estáticas
-RewriteCond %{REQUEST_URI} ^/(css|js|img|svg|fonts|videos|audios|plugins|letras|plantillas|utilidades|errores|catalogo)/ [NC]
+RewriteCond %{REQUEST_URI} ^/(css|js|ico|ia|img|svg|fonts|videos|audios|plugins|letras|pdfs|plantillas|scripts|utilidades|soporte|errores|instrucciones|catalogo)/ [NC]
 RewriteRule ^(.*)$ /cdnsicam/$1 [L]
 
 # Redirigir todas las demás solicitudes a cdnsicam
@@ -34,6 +30,11 @@ RewriteRule ^(.*)$ /web/$1 [L]
     ExpiresByType application/font-otf "access plus 1 year"
     ExpiresByType text/html "access plus 1 hour"
     ExpiresByType application/json "access plus 0 seconds"
+    ExpiresByType application/pdf "access plus 1 year"
+
+    # Agregar la expiración para archivos .txt (1 mes)
+    ExpiresByType text/plain "access plus 1 month"
+
     ExpiresDefault "access plus 1 month"
 </IfModule>
 
@@ -49,12 +50,13 @@ RewriteRule ^(.*)$ /web/$1 [L]
 # Configuración de encabezados seguros
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "DENY"
+    Header set X-Frame-Options "ALLOWALL"
     Header set X-XSS-Protection "1; mode=block"
     Header set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
-    Header set Access-Control-Origin "*" 
-    Header set Access-Control-Allow-Origin "*" 
+    Header set Access-Control-Origin "*"
+    Header set Access-Control-Allow-Origin "*"
+
 </IfModule>
 
 

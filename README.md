@@ -9,3 +9,6 @@ Centro institucional de recursos digitales de la Cámara de Comercio de Santa Ma
 El catálogo es una selección explícita de recursos públicos; no enumera archivos internos, prompts ni integraciones. Se conservan las rutas existentes. No ejecutar builds en librerías vendorizadas: consultar [la política de artefactos](VENDORED_ASSETS_SECURITY.md).
 
 Desarrollo e Innovación TIC · Derechos reservados CCSM.
+
+## Despliegue y migración
+Consultar [guía de despliegue reproducible](docs/despliegue-migracion.md). No reemplazar automáticamente el .htaccess de una instalación existente.
