@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "scope": "Selección pública inicial; no representa el inventario completo",
+  "sourceCommit": "c64487a865d2629305766a6040e88ac8de39b2d1",
+  "resources": [
+    {
+      "category": "Identidad visual",
+      "name": "Logo institucional horizontal",
+      "path": "img/ccsm/logo-horizontal.png",
+      "bytes": 27235,
+      "kind": "image"
+    },
+    {
+      "category": "Identidad visual",
+      "name": "Logo institucional horizontal blanco",
+      "path": "img/ccsm/logo-horizontal-blanco.png",
+      "bytes": 28835,
+      "kind": "image"
+    },
+    {
+      "category": "Identidad visual",
+      "name": "Logo institucional cuadrado",
+      "path": "img/ccsm/logo-ccsm-cuadrado.png",
+      "bytes": 217543,
+      "kind": "image"
+    },
+    {
+      "category": "Identidad visual",
+      "name": "Logo institucional rectangular",
+      "path": "img/ccsm/logo-ccsm-rectangular.png",
+      "bytes": 214212,
+      "kind": "image"
+    },
+    {
+      "category": "Identidad visual",
+      "name": "Mariposa institucional",
+      "path": "img/ccsm/mariposa.png",
+      "bytes": 215179,
+      "kind": "image"
+    },
+    {
+      "category": "Identidad visual",
+      "name": "Mariposa blanca",
+      "path": "img/ccsm/mariposa-BLANCA.png",
+      "bytes": 77598,
+      "kind": "image"
+    },
+    {
+      "category": "Identidad visual",
+      "name": "Mariposa animada",
+      "path": "img/ccsm/mariposa_loading.gif",
+      "bytes": 32211,
+      "kind": "image"
+    },
+    {
+      "category": "Aurora",
+      "name": "Avatar Aurora",
+      "path": "ia/aurora/AVATAR-AURORA-AI.png",
+      "bytes": 719445,
+      "kind": "image"
+    },
+    {
+      "category": "Aurora",
+      "name": "Aurora Embed 1.0.8",
+      "path": "js/aurora-embed.js",
+      "bytes": 68614,
+      "kind": "js",
+      "version": "1.0.8"
+    },
+    {
+      "category": "Aurora",
+      "name": "Aurora Head 1.0.8",
+      "path": "js/aurora-head.js",
+      "bytes": 8933,
+      "kind": "js",
+      "version": "1.0.8"
+    },
+    {
+      "category": "Aurora",
+      "name": "Aurora Web 1.0.8",
+      "path": "js/aurora-web.js",
+      "bytes": 11366,
+      "kind": "js",
+      "version": "1.0.8"
+    },
+    {
+      "category": "Asistentes",
+      "name": "ClaudIA",
+      "path": "ia/claudIA/claudIA_transparente.png",
+      "bytes": 663608,
+      "kind": "image"
+    },
+    {
+      "category": "Asistentes",
+      "name": "marIAc",
+      "path": "ia/marIAc/rostro.png",
+      "bytes": 1351583,
+      "kind": "image"
+    },
+    {
+      "category": "Componentes",
+      "name": "Accesibilidad",
+      "path": "soporte/accesibilidad.js",
+      "bytes": 635,
+      "kind": "js"
+    },
+    {
+      "category": "Componentes",
+      "name": "WhatsApp",
+      "path": "soporte/whatsapp.js",
+      "bytes": 3524,
+      "kind": "js"
+    },
+    {
+      "category": "Componentes",
+      "name": "Chat",
+      "path": "soporte/chat.js",
+      "bytes": 5545,
+      "kind": "js"
+    },
+    {
+      "category": "Componentes",
+      "name": "PQRS",
+      "path": "soporte/pqrs.js",
+      "bytes": 8113,
+      "kind": "js"
+    },
+    {
+      "category": "Componentes",
+      "name": "Notificaciones",
+      "path": "soporte/push.js",
+      "bytes": 685,
+      "kind": "js"
+    },
+    {
+      "category": "Componentes",
+      "name": "Estilos de utilidades",
+      "path": "utilidades/utilidades.css",
+      "bytes": 499,
+      "kind": "css"
+    },
+    {
+      "category": "Componentes",
+      "name": "Carrusel de eventos",
+      "path": "utilidades/eventos-carrusel-portalweb.js",
+      "bytes": 865,
+      "kind": "js"
+    },
+    {
+      "category": "Componentes",
+      "name": "Modal ClaudIA",
+      "path": "utilidades/modal-claudia.js",
+      "bytes": 0,
+      "kind": "js"
+    },
+    {
+      "category": "Librerías",
+      "name": "Estilos institucionales",
+      "path": "style.css",
+      "bytes": 5330,
+      "kind": "css"
+    }
+  ]
+}

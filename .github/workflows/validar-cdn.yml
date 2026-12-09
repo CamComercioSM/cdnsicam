@@ -1,0 +1,43 @@
+name: Validación de cambios CDNSICAM
+on:
+  pull_request:
+    paths:
+      - 'catalogo/**'
+      - 'scripts/descargar-imagen-publica.php'
+      - 'scripts/procesar-imagenes-externas.php'
+      - 'img/procesar-imagenes-externas.php'
+      - 'encabezados-seguros.php'
+      - '.github/workflows/validar-cdn.yml'
+      - 'tests/cdn/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            /catalogo/
+            /scripts/descargar-imagen-publica.php
+            /scripts/procesar-imagenes-externas.php
+            /img/procesar-imagenes-externas.php
+            /encabezados-seguros.php
+            /tests/cdn/
+          sparse-checkout-cone-mode: false
+      - name: Sintaxis
+        run: |
+          php -v
+          php -l scripts/descargar-imagen-publica.php
+          php -l scripts/procesar-imagenes-externas.php
+          php -l img/procesar-imagenes-externas.php
+          php -l encabezados-seguros.php
+          node --check catalogo/catalogo.js
+      - name: Validación del manifiesto y bloqueos locales
+        run: |
+          python3 tests/cdn/manifest.py
+          php tests/cdn/descarga.php
