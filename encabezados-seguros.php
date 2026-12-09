@@ -20,15 +20,27 @@ $librerias = [
     "*.datatables.net", "*.jsdelivr.net", "*.amcharts.com", "*.jquery.com", "*.mapbox.com"
 ];
 $libreriasEspacio = implode(" ", $librerias);
-$originENTRANDO = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : $_SERVER['HTTP_HOST'];
-$origin = 'null';
-foreach ($permitidas as $url) {
-  if (strpos($originENTRANDO, $url)) {
-    $origin = $originENTRANDO;
-  }
+// Comparar únicamente el origen HTTP(S) y el host completo; no aceptar subcadenas.
+$origen = $_SERVER['HTTP_ORIGIN'] ?? '';
+$partes = parse_url($origen);
+if (is_array($partes) && isset($partes['scheme'], $partes['host'])
+    && in_array(strtolower($partes['scheme']), ['http', 'https'], true)
+    && !isset($partes['user'], $partes['pass']) && !isset($partes['user']) && !isset($partes['pass'])
+    && !isset($partes['path']) && !isset($partes['query']) && !isset($partes['fragment'])) {
+    $host = strtolower($partes['host']);
+    foreach ($permitidas as $dominio) {
+        $dominio = strtolower($dominio);
+        $valido = strpos($dominio, '*.') === 0
+            ? ($host !== substr($dominio, 2) && substr($host, -strlen(substr($dominio, 1))) === substr($dominio, 1))
+            : ($host === $dominio);
+        if ($valido) {
+            header('Access-Control-Allow-Origin: ' . $origen);
+            header('Access-Control-Allow-Credentials: true');
+            break;
+        }
+    }
 }
-header('Access-Control-Allow-Origin: ' . $origin);
-header('Access-Control-Allow-Credentials: true');
+header('Vary: Origin', false);
 header('Access-Control-Allow-Headers: X-Requested-With, Content-Type, Accept, Origin, Authorization, X-API-KEY, Access-Control-Request-Method');
 header("Allow: GET, POST, OPTIONS, PUT, DELETE");
 header('Access-Control-Allow-Methods: POST, OPTIONS, GET, PUT');

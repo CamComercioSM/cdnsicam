@@ -1,28 +1,35 @@
 <?php
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-//print_r($_GET);
-if (!isset($_GET['url']))
-  die('debes enviar una URL para procesar la imagen.');
-$URLencriptada = $_GET['url'];
-$imageURL = desencriptarURL($URLencriptada);
-//echo $imageURL ;
-//die();
-if (filter_var($imageURL, FILTER_VALIDATE_URL) === FALSE)
-  die('URL Externa NO ES VALIDA. [' . $URLencriptada . '] ');
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+require_once __DIR__ . '/descargar-imagen-publica.php';
 
-if (!curl_init($imageURL))
-  die('URL Externa NO EXISTE. [' . $URLencriptada . '] ');
-
-//print_r([$ancho, $alto, $tipo, $attr]);
-//die();
-$extension = pathinfo($imageURL, PATHINFO_EXTENSION);
-list($ancho, $alto, $tipo, $attr) = getimagesize($imageURL);
-$im = leerImagenExterna($extension, $imageURL);
-$im = procesarImagen($im, $ancho, $alto);
-generarNuevaImagenControlada($extension, $im);
-die();
+try {
+    $encoded = $_GET['url'] ?? '';
+    if (!is_string($encoded) || $encoded === '' || strlen($encoded) > 8192) {
+        throw new RuntimeException('Solicitud inválida');
+    }
+    // Compatibilidad con clientes históricos; el cifrado no es autorización.
+    $url = desencriptarURL($encoded);
+    if (!is_string($url)) throw new RuntimeException('Solicitud inválida');
+    $body = cdnsicamDescargarImagen($url);
+    $info = @getimagesizefromstring($body);
+    if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)
+        || $info[0] < 1 || $info[1] < 1 || $info[0] > 8000 || $info[1] > 8000
+        || $info[0] * $info[1] > 16000000) {
+        throw new RuntimeException('Imagen no admitida');
+    }
+    $im = @imagecreatefromstring($body);
+    if (!$im) throw new RuntimeException('Imagen inválida');
+    $im = procesarImagen($im, $info[0], $info[1]);
+    header('X-Content-Type-Options: nosniff');
+    generarNuevaImagenControlada($info[2] === IMAGETYPE_PNG ? 'png' : 'jpg', $im);
+} catch (Throwable $e) {
+    http_response_code(400);
+    header('Content-Type: text/plain; charset=UTF-8');
+    header('Cache-Control: no-store');
+    echo 'No fue posible procesar la imagen solicitada.';
+}
+exit;
 
 function desencriptarURL($UrlEncrypt) {
 //  $ciphering_value = "AES-128-CBC";
@@ -46,37 +53,6 @@ function desencriptarURL($UrlEncrypt) {
   return $decryption;
 }
 
-function leerImagenExterna($extension, $imageURL) {
-  switch ($extension) {
-    case 'png':
-    case 'PNG':
-      $im = @imagecreatefrompng($imageURL);
-      imagealphablending($im, false);
-      imagesavealpha($im, true);
-      break;
-    case 'jpg':
-    case 'JPG':
-    case 'jpeg':
-    case 'JPEG':
-      $im = @imagecreatefromjpeg($imageURL);
-      break;
-    default:
-      $im = @imagecreatefromgd($imageURL);
-      break;
-  }
-  /* See if it failed */
-  if (!$im) {
-    /* Create a black image */
-    $im = imagecreatetruecolor(150, 30);
-    $tc = imagecolorallocate($im, 0, 0, 0);
-    $bgc = imagecolorallocate($im, 255, 255, 255);
-    imagefilledrectangle($im, 0, 0, 150, 30, $bgc);
-    /* Output an error message */
-    imagestring($im, 1, 5, 5, 'ERROR AL GENERAR [' . $extension . '] EN ' . $imageURL, $tc);
-  }
-  return $im;
-}
-
 function procesarImagen($im, $ancho, $alto) {
 
   if ($ancho >= 320) {
@@ -97,13 +73,13 @@ function procesarImagen($im, $ancho, $alto) {
   $posMsgX = intval(($ancho - strlen($msgOculto)) / 4);
   $posMsgY = intval($alto / 24);
   imagestring($im, 1, $posMsgX, 5, $msgOculto, $negro);
-  $msgOculto = mb_convert_encoding("https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]", 'UTF-8');
+  $msgOculto = 'CDNSICAM';
   $posMsgX = intval(($ancho - strlen($msgOculto)) / 4);
   $posMsgY = intval($alto / 12);
   imagestring($im, 1, $posMsgX, 10, $msgOculto, $negro);
 
   // Load the stamp and the photo to apply the watermark to
-  $logo = 'logo.png';
+  $logo = dirname(__DIR__) . '/img/logo.png';
   $size = getimagesize($logo);
   $marca = imagecreatefrompng($logo);
   imagefill($marca, 0, 0, imagecolorallocatealpha($marca, 0, 0, 0, 127));
@@ -114,9 +90,9 @@ function procesarImagen($im, $ancho, $alto) {
   imagesavealpha($marca, true);
 
 ////  echo "<br />"; 
-  $w = intval($ancho * 0.30); 
+  $w = max(1, intval($ancho * 0.30)); 
 ////  echo "<br />";
-  $h = intval($w * $size[1] / $size[0]);
+  $h = max(1, intval($w * $size[1] / $size[0]));
 ////  echo "<br />";
   $marcaPeq = imagecreatetruecolor($w, $h);
   imagecolortransparent($marcaPeq, imagecolorallocatealpha($marcaPeq, 0, 0, 0, 127));
