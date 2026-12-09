@@ -156,7 +156,16 @@
     if (!config.mostrarSaludo || window.__ccsmAuroraSaludo) return;
     window.__ccsmAuroraSaludo = true;
     if (reciente(visualKey) && (!config.habilitarVoz || reciente(audioKey))) return;
-    let attempts = 0;
+    let attempts = 0, iniciado = false, inicioTimer;
+    const eventosActivacion = ["pointerup", "touchend", "click", "keydown"];
+    function retirarInicio() {
+        eventosActivacion.forEach(tipo => window.removeEventListener(tipo, inicioPorInteraccion, true));
+    }
+    function inicioPorInteraccion(event) {
+        if (!event.isTrusted || iniciado || !buscar()?.getBoundingClientRect().width) return;
+        clearTimeout(inicioTimer);
+        iniciar();
+    }
     function buscar() {
         const host = document.querySelector("wati-webchat");
         const floating = host?.querySelector("wati-floating-button") ||
@@ -164,12 +173,16 @@
         return floating?.shadowRoot?.querySelector('button.fab[aria-label="Open chat"]');
     }
     function iniciar() {
-        if (reciente(visualKey) && (!config.habilitarVoz || reciente(audioKey))) return;
+        if (iniciado) return;
+        if (reciente(visualKey) && (!config.habilitarVoz || reciente(audioKey))) { retirarInicio(); return; }
         const fab = buscar();
         if (!fab || !fab.getBoundingClientRect().width) {
-            if (++attempts < 120) setTimeout(iniciar, 500);
+            if (++attempts < 120) inicioTimer = setTimeout(iniciar, 500);
+            else retirarInicio();
             return;
         }
+        iniciado = true;
+        retirarInicio();
         const host = document.createElement("div");
         host.id = "ccsm-aurora-saludo";
         const root = host.attachShadow({mode: "open"});
@@ -219,8 +232,7 @@
             timer = setTimeout(cerrar, config.duracionSaludo);
         }
         function retirarInteraccion() {
-            document.removeEventListener("click", reintentar, true);
-            document.removeEventListener("keydown", reintentar, true);
+            eventosActivacion.forEach(tipo => window.removeEventListener(tipo, reintentar, true));
         }
         function reintentar(event) {
             if (!event.isTrusted || closed || event.composedPath().includes(host)) return;
@@ -234,8 +246,8 @@
                 if (closed) return;
                 if (error.name === "NotAllowedError") {
                     status.textContent = "El sonido se activará al interactuar con la página.";
-                    document.addEventListener("click", reintentar, true);
-                    document.addEventListener("keydown", reintentar, true);
+                    eventosActivacion.forEach(tipo => window.addEventListener(tipo, reintentar, true));
+                    console.info("[CCSM] Autoplay bloqueado; esperando interacción real.");
                 } else {
                     console.warn("[CCSM] Error de audio Aurora:", error);
                     status.textContent = "No fue posible reproducir el saludo.";
@@ -289,5 +301,8 @@
         programar();
         if (config.habilitarVoz && config.vozAutomatica) reproducirAutomatico();
     }
-    setTimeout(iniciar, config.retrasoSaludo);
+    if (config.habilitarVoz && config.vozAutomatica && !reciente(audioKey)) {
+        eventosActivacion.forEach(tipo => window.addEventListener(tipo, inicioPorInteraccion, true));
+    }
+    inicioTimer = setTimeout(iniciar, config.retrasoSaludo);
 })();
