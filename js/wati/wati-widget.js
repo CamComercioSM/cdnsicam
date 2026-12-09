@@ -132,3 +132,117 @@
     personalizarAurora();
 
 })();
+
+
+ // CCSM - Saludo visual y sonoro de Aurora.
+(function () {
+    "use strict";
+    const config = {
+        mostrarSaludo: true,
+        animarAvatar: true,
+        habilitarVoz: true,
+        unaVezPorSesion: true,
+        retrasoSaludo: 5000,
+        duracionSaludo: 15000,
+        audio: "https://cdnsicam.net/ia/aurora/audio/bienvenida.mp3"
+    };
+    const key = "ccsm-aurora-saludo-v1";
+    if (!config.mostrarSaludo || window.__ccsmAuroraSaludo) return;
+    window.__ccsmAuroraSaludo = true;
+    try { if (config.unaVezPorSesion && sessionStorage.getItem(key)) return; } catch (_) {}
+    let attempts = 0;
+    function buscar() {
+        const host = document.querySelector("wati-webchat");
+        const floating = host?.querySelector("wati-floating-button") ||
+            host?.shadowRoot?.querySelector("wati-floating-button");
+        return floating?.shadowRoot?.querySelector('button.fab[aria-label="Open chat"]');
+    }
+    function iniciar() {
+        const fab = buscar();
+        if (!fab || !fab.getBoundingClientRect().width) {
+            if (++attempts < 120) setTimeout(iniciar, 500);
+            return;
+        }
+        const host = document.createElement("div");
+        host.id = "ccsm-aurora-saludo";
+        const root = host.attachShadow({mode: "open"});
+        root.innerHTML = `<style>
+            :host { position:fixed; z-index:2147483646; display:block; max-width:calc(100vw - 110px); }
+            .card { background:#fff; color:#263746; border:1px solid #dce5ed; border-radius:16px; padding:12px; box-shadow:0 4px 20px #0002; font:14px/1.4 Montserrat,Arial,sans-serif; }
+            .row { display:flex; align-items:center; gap:8px; }
+            strong { color:#01599D; flex:1; }
+            button { background:transparent; border:0; color:#01599D; cursor:pointer; min-width:32px; min-height:32px; font:inherit; }
+            button:focus-visible { outline:2px solid #01599D; }
+            .message { margin:4px 0; }
+            .status { font-size:12px; }
+        </style><div class="card" role="region" aria-label="Saludo de Aurora">
+            <div class="row"><strong>¡Hola! Soy Aurora</strong>
+            <button class="voice" type="button" aria-label="Escuchar saludo" title="Escuchar saludo">🔊</button>
+            <button class="close" type="button" aria-label="Cerrar saludo">×</button></div>
+            <p class="message">¿En qué puedo ayudarte hoy?</p>
+            <div class="status" role="status"></div></div>`;
+        const voice = root.querySelector(".voice");
+        const status = root.querySelector(".status");
+        voice.hidden = !config.habilitarVoz;
+        const audio = new Audio(config.audio);
+        audio.preload = "none";
+        let timer, watcher, closed = false, animation;
+        function cerrar() {
+            if (closed) return;
+            closed = true;
+            clearTimeout(timer);
+            clearInterval(watcher);
+            window.removeEventListener("resize", posicionar);
+            audio.pause();
+            animation?.cancel();
+            host.remove();
+        }
+        function posicionar() {
+            const current = buscar();
+            if (!current || !current.getBoundingClientRect().width) { cerrar(); return; }
+            const r = current.getBoundingClientRect();
+            const w = host.offsetWidth, h = host.offsetHeight;
+            const left = r.left >= w + 16 ? r.left - w - 10 : r.right + 10;
+            host.style.left = Math.max(8, Math.min(left, window.innerWidth - w - 8)) + "px";
+            host.style.top = Math.max(8, Math.min(r.top + (r.height-h)/2, window.innerHeight-h-8)) + "px";
+        }
+        function programar() {
+            clearTimeout(timer);
+            timer = setTimeout(cerrar, config.duracionSaludo);
+        }
+        voice.addEventListener("click", async function () {
+            if (!audio.paused) { audio.pause(); return; }
+            clearTimeout(timer);
+            status.textContent = "";
+            try { await audio.play(); if (closed) audio.pause(); }
+            catch (_) { status.textContent = "No fue posible reproducir el saludo."; programar(); }
+        });
+        audio.addEventListener("play", function () {
+            clearTimeout(timer);
+            voice.textContent = "■";
+            voice.setAttribute("aria-label", "Detener saludo");
+            voice.title = "Detener saludo";
+        });
+        function finAudio() {
+            if (closed) return;
+            voice.textContent = "🔊";
+            voice.setAttribute("aria-label", "Escuchar saludo");
+            voice.title = "Escuchar saludo";
+            programar();
+        }
+        audio.addEventListener("pause", finAudio);
+        audio.addEventListener("ended", finAudio);
+        root.querySelector(".close").addEventListener("click", cerrar);
+        document.body.appendChild(host);
+        try { if (config.unaVezPorSesion) sessionStorage.setItem(key, "1"); } catch (_) {}
+        posicionar();
+        if (closed) return;
+        window.addEventListener("resize", posicionar);
+        watcher = setInterval(posicionar, 250);
+        if (config.animarAvatar && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            animation = fab.animate?.([{scale:1},{scale:1.08},{scale:1}], {duration:850,iterations:2});
+        }
+        programar();
+    }
+    setTimeout(iniciar, config.retrasoSaludo);
+})();
