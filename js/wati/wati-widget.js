@@ -141,6 +141,7 @@
         mostrarSaludo: true,
         animarAvatar: true,
         habilitarVoz: true,
+        vozAutomatica: true,
         unaVezPorSesion: true,
         retrasoSaludo: 5000,
         duracionSaludo: 15000,
@@ -193,6 +194,7 @@
             clearTimeout(timer);
             clearInterval(watcher);
             window.removeEventListener("resize", posicionar);
+            retirarInteraccion();
             audio.pause();
             animation?.cancel();
             host.remove();
@@ -210,7 +212,28 @@
             clearTimeout(timer);
             timer = setTimeout(cerrar, config.duracionSaludo);
         }
+        function retirarInteraccion() {
+            document.removeEventListener("click", reintentar, true);
+            document.removeEventListener("keydown", reintentar, true);
+        }
+        function reintentar(event) {
+            if (!event.isTrusted || closed || event.composedPath().includes(host)) return;
+            retirarInteraccion();
+            reproducirAutomatico();
+        }
+        async function reproducirAutomatico() {
+            if (closed || !audio.paused) return;
+            try { await audio.play(); if (closed) audio.pause(); }
+            catch (error) {
+                if (closed) return;
+                if (error.name === "NotAllowedError") {
+                    document.addEventListener("click", reintentar, true);
+                    document.addEventListener("keydown", reintentar, true);
+                }
+            }
+        }
         voice.addEventListener("click", async function () {
+            retirarInteraccion();
             if (!audio.paused) { audio.pause(); return; }
             clearTimeout(timer);
             status.textContent = "";
@@ -218,6 +241,7 @@
             catch (_) { status.textContent = "No fue posible reproducir el saludo."; programar(); }
         });
         audio.addEventListener("play", function () {
+            retirarInteraccion();
             clearTimeout(timer);
             voice.textContent = "■";
             voice.setAttribute("aria-label", "Detener saludo");
@@ -243,6 +267,7 @@
             animation = fab.animate?.([{scale:1},{scale:1.08},{scale:1}], {duration:850,iterations:2});
         }
         programar();
+        if (config.habilitarVoz && config.vozAutomatica) reproducirAutomatico();
     }
     setTimeout(iniciar, config.retrasoSaludo);
 })();
