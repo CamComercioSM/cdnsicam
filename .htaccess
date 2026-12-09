@@ -1,5 +1,7 @@
 # Evitar redirecciones innecesarias en Cloudflare
 RewriteEngine On
+RewriteRule (^|/)\.git(?:/|$) - [F,L,NC]
+RewriteRule ^catalogo$ /catalogo/ [R=301,L]
 
 # Solo redirigir si no es un archivo estático
 RewriteCond %{REQUEST_URI} !^/cdnsicam/ [NC]

@@ -16,3 +16,6 @@ Los recursos estáticos pueden seguir disponibles con CORS público. El archivo 
 - Inventariar consumidores y evaluar migración de multimedia a almacenamiento de objetos con URLs compatibles.
 - Establecer protección de rama, versiones inmutables y controles de publicación.
 - No realizar cambios de producción hasta validar rutas, CORS, procesadores y catálogo en un entorno autorizado.
+
+## Validación continua
+El workflow `validar-cdn.yml` comprueba sintaxis PHP/JS, referencias y tamaños de activos del catálogo y rechazo de entradas inválidas antes de iniciar una descarga. No sustituye pruebas de integración ni confirma los encabezados efectivos de producción.

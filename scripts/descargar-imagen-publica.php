@@ -24,7 +24,7 @@ function cdnsicamDescargarImagen(string $url): string {
         throw new RuntimeException('DNS no disponible');
     }
     foreach ($addresses as $ip) {
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_GLOBAL_RANGE)) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_GLOBAL_RANGE) || (int) explode('.', $ip)[0] >= 224) {
             throw new RuntimeException('Destino no permitido');
         }
     }
