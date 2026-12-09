@@ -142,15 +142,20 @@
         animarAvatar: true,
         habilitarVoz: true,
         vozAutomatica: true,
-        unaVezPorSesion: true,
+        intervaloSaludo: 30 * 60 * 1000,
         retrasoSaludo: 5000,
         duracionSaludo: 15000,
         audio: "https://cdnsicam.net/ia/aurora/audio/bienvenida.mp3"
     };
-    const key = "ccsm-aurora-saludo-v1";
+    const visualKey = "ccsm-aurora-ultimo-saludo";
+    const audioKey = "ccsm-aurora-ultimo-audio";
+    function reciente(key) {
+        try { const t = Number(localStorage.getItem(key)); return t > 0 && Date.now() - t >= 0 && Date.now() - t < config.intervaloSaludo; } catch (_) { return false; }
+    }
+    function registrar(key) { try { localStorage.setItem(key, String(Date.now())); } catch (_) {} }
     if (!config.mostrarSaludo || window.__ccsmAuroraSaludo) return;
     window.__ccsmAuroraSaludo = true;
-    try { if (config.unaVezPorSesion && sessionStorage.getItem(key)) return; } catch (_) {}
+    if (reciente(visualKey) && (!config.habilitarVoz || reciente(audioKey))) return;
     let attempts = 0;
     function buscar() {
         const host = document.querySelector("wati-webchat");
@@ -159,6 +164,7 @@
         return floating?.shadowRoot?.querySelector('button.fab[aria-label="Open chat"]');
     }
     function iniciar() {
+        if (reciente(visualKey) && (!config.habilitarVoz || reciente(audioKey))) return;
         const fab = buscar();
         if (!fab || !fab.getBoundingClientRect().width) {
             if (++attempts < 120) setTimeout(iniciar, 500);
@@ -186,7 +192,7 @@
         const status = root.querySelector(".status");
         voice.hidden = !config.habilitarVoz;
         const audio = new Audio(config.audio);
-        audio.preload = "none";
+        audio.preload = "auto";
         let timer, watcher, closed = false, animation;
         function cerrar() {
             if (closed) return;
@@ -222,13 +228,17 @@
             reproducirAutomatico();
         }
         async function reproducirAutomatico() {
-            if (closed || !audio.paused) return;
+            if (closed || !audio.paused || reciente(audioKey)) return;
             try { await audio.play(); if (closed) audio.pause(); }
             catch (error) {
                 if (closed) return;
                 if (error.name === "NotAllowedError") {
+                    status.textContent = "El sonido se activará al interactuar con la página.";
                     document.addEventListener("click", reintentar, true);
                     document.addEventListener("keydown", reintentar, true);
+                } else {
+                    console.warn("[CCSM] Error de audio Aurora:", error);
+                    status.textContent = "No fue posible reproducir el saludo.";
                 }
             }
         }
@@ -239,6 +249,16 @@
             status.textContent = "";
             try { await audio.play(); if (closed) audio.pause(); }
             catch (_) { status.textContent = "No fue posible reproducir el saludo."; programar(); }
+        });
+        audio.addEventListener("playing", function () {
+            registrar(audioKey);
+            status.textContent = "";
+        });
+        audio.addEventListener("error", function () {
+            if (closed) return;
+            console.warn("[CCSM] Error de archivo de audio Aurora:", audio.error);
+            status.textContent = "No fue posible cargar el audio.";
+            finAudio();
         });
         audio.addEventListener("play", function () {
             retirarInteraccion();
@@ -258,7 +278,7 @@
         audio.addEventListener("ended", finAudio);
         root.querySelector(".close").addEventListener("click", cerrar);
         document.body.appendChild(host);
-        try { if (config.unaVezPorSesion) sessionStorage.setItem(key, "1"); } catch (_) {}
+        registrar(visualKey);
         posicionar();
         if (closed) return;
         window.addEventListener("resize", posicionar);
