@@ -156,6 +156,35 @@
     if (!config.mostrarSaludo || window.__ccsmAuroraSaludo) return;
     window.__ccsmAuroraSaludo = true;
     if (reciente(visualKey) && (!config.habilitarVoz || reciente(audioKey))) return;
+    const audio = new Audio(config.audio);
+    audio.preload = "auto";
+    const diagnostico = window.ccsmAuroraDiagnostico = { version: "audio-independiente-v1", audio: "pendiente", visual: "pendiente" };
+    const gestos = ["click", "pointerup", "touchend", "keydown"];
+    let cancelado = false, reproduciendo = false;
+    function retirarAudio() {
+        gestos.forEach(tipo => window.removeEventListener(tipo, gestoAudio, true));
+    }
+    function gestoAudio(event) {
+        if (event.isTrusted && !event.composedPath().some(n => n.id === "ccsm-aurora-saludo")) intentarAudio();
+    }
+    async function intentarAudio() {
+        if (cancelado || reproduciendo || !audio.paused || reciente(audioKey)) return;
+        reproduciendo = true;
+        try {
+            diagnostico.audio = "intentando";
+            await audio.play();
+            diagnostico.audio = "reproduciendo";
+            retirarAudio();
+        } catch (error) {
+            diagnostico.audio = error.name + ": " + error.message;
+            console.warn("[CCSM Aurora] Audio:", error);
+        } finally { reproduciendo = false; }
+    }
+    audio.addEventListener("playing", () => { registrar(audioKey); retirarAudio(); });
+    if (config.habilitarVoz && config.vozAutomatica && !reciente(audioKey)) {
+        gestos.forEach(tipo => window.addEventListener(tipo, gestoAudio, true));
+        setTimeout(intentarAudio, config.retrasoSaludo);
+    }
     let attempts = 0, iniciado = false, inicioTimer;
     const eventosActivacion = ["pointerup", "touchend", "click", "keydown"];
     function retirarInicio() {
@@ -182,6 +211,7 @@
             return;
         }
         iniciado = true;
+        diagnostico.visual = "inicializando";
         retirarInicio();
         const host = document.createElement("div");
         host.id = "ccsm-aurora-saludo";
@@ -204,8 +234,7 @@
         const voice = root.querySelector(".voice");
         const status = root.querySelector(".status");
         voice.hidden = !config.habilitarVoz;
-        const audio = new Audio(config.audio);
-        audio.preload = "auto";
+
         let timer, watcher, closed = false, animation;
         function cerrar() {
             if (closed) return;
@@ -214,6 +243,8 @@
             clearInterval(watcher);
             window.removeEventListener("resize", posicionar);
             retirarInteraccion();
+            cancelado = true;
+            retirarAudio();
             audio.pause();
             animation?.cancel();
             host.remove();
@@ -256,6 +287,7 @@
         }
         voice.addEventListener("click", async function () {
             retirarInteraccion();
+            retirarAudio();
             if (!audio.paused) { audio.pause(); return; }
             clearTimeout(timer);
             status.textContent = "";
@@ -291,6 +323,7 @@
         root.querySelector(".close").addEventListener("click", cerrar);
         document.body.appendChild(host);
         registrar(visualKey);
+        diagnostico.visual = "visible";
         posicionar();
         if (closed) return;
         window.addEventListener("resize", posicionar);
@@ -299,7 +332,11 @@
             animation = fab.animate?.([{scale:1},{scale:1.08},{scale:1}], {duration:850,iterations:2});
         }
         programar();
-        if (config.habilitarVoz && config.vozAutomatica) reproducirAutomatico();
+        if (!audio.paused) {
+            clearTimeout(timer);
+            voice.textContent = "■";
+            voice.setAttribute("aria-label", "Detener saludo");
+        }
     }
     if (config.habilitarVoz && config.vozAutomatica && !reciente(audioKey)) {
         eventosActivacion.forEach(tipo => window.addEventListener(tipo, inicioPorInteraccion, true));
