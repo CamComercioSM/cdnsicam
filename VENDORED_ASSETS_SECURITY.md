@@ -20,3 +20,7 @@ Se retiran los manifests de build heredados que originaron alertas de PostCSS y 
 - `css/animate/4.1.1/`
 
 La remediación no modifica los CSS/JS servidos por el CDN; elimina únicamente metadatos de build no soportados para impedir instalaciones accidentales de cadenas vulnerables y evitar que GitHub trate esas copias estáticas como aplicaciones Node activas.
+
+
+## Remediación de toolchains históricas — 2026-12-09
+Se retiran Gemfile/Gemfile.lock de Bootstrap 4.0.0 (dependencias de desarrollo y pruebas de documentación Jekyll) y package.json/package-lock.json de SB Admin 2 dist (toolchain de construcción Gulp). Se conservan artefactos compilados, licencias y documentación. No equivale a actualizar las librerías JavaScript que se distribuyen; su revisión y la de composer.lock siguen pendientes. Referencia: issue #3.
