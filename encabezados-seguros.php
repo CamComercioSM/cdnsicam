@@ -22,10 +22,10 @@ $librerias = [
 $libreriasEspacio = implode(" ", $librerias);
 // Comparar únicamente el origen HTTP(S) y el host completo; no aceptar subcadenas.
 $origen = $_SERVER['HTTP_ORIGIN'] ?? '';
-$partes = parse_url($origen);
+$partes = preg_match('~^https?://[a-z0-9.-]+(?::[0-9]{1,5})?$~iD', $origen) ? parse_url($origen) : false;
 if (is_array($partes) && isset($partes['scheme'], $partes['host'])
     && in_array(strtolower($partes['scheme']), ['http', 'https'], true)
-    && !isset($partes['user'], $partes['pass']) && !isset($partes['user']) && !isset($partes['pass'])
+    && !isset($partes['user']) && !isset($partes['pass'])
     && !isset($partes['path']) && !isset($partes['query']) && !isset($partes['fragment'])) {
     $host = strtolower($partes['host']);
     foreach ($permitidas as $dominio) {

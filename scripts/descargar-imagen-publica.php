@@ -1,7 +1,7 @@
 <?php
 // Descarga única, acotada y sin redirecciones. Solo hosts DNS públicos HTTP(S).
 function cdnsicamDescargarImagen(string $url): string {
-    if (strlen($url) > 4096 || preg_match('/[\x00-\x20\x7f]/', $url) || !filter_var($url, FILTER_VALIDATE_URL)) {
+    if (strlen($url) > 4096 || preg_match('/[\x00-\x20\x7f]/', $url) || strpos($url, chr(92)) !== false || !filter_var($url, FILTER_VALIDATE_URL)) {
         throw new RuntimeException('URL inválida');
     }
     $p = parse_url($url);
@@ -32,7 +32,7 @@ function cdnsicamDescargarImagen(string $url): string {
     $curl = curl_init($url);
     if (!$curl) throw new RuntimeException('No se pudo inicializar la descarga');
     try {
-        curl_setopt_array($curl, [
+        if (!curl_setopt_array($curl, [
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_PROXY => '',
@@ -47,7 +47,9 @@ function cdnsicamDescargarImagen(string $url): string {
                 $body .= $chunk;
                 return strlen($chunk);
             }
-        ]);
+        ])) {
+            throw new RuntimeException('Configuración de descarga rechazada');
+        }
         if (curl_exec($curl) === false || curl_getinfo($curl, CURLINFO_RESPONSE_CODE) !== 200) {
             throw new RuntimeException('Descarga rechazada');
         }

@@ -32,15 +32,6 @@ try {
 exit;
 
 function desencriptarURL($UrlEncrypt) {
-//  $ciphering_value = "AES-128-CBC";
-//  $options = 0;
-//  $iv = "ba19507fba19507f";
-//  $key = "dcAw9fZdLbD34YZYXY5swxiRU";
-//// Encryption process
-//  $decryption = openssl_decrypt($UrlEncrypt, $ciphering_value, $key, $options, $iv);
-//// Display the decrypted string
-////    echo "Decrypted String: " . $decryption;
-
   $ciphering_value = "AES-128-CTR";
   $options = 0;
   $iv = "ba19507fba19507f";
@@ -56,10 +47,11 @@ function desencriptarURL($UrlEncrypt) {
 function procesarImagen($im, $ancho, $alto) {
 
   if ($ancho >= 320) {
-    $im = imagescale($im, 320);
-    if ($im) {
-      $ancho = 320;
-    }
+    $scaled = imagescale($im, 320);
+    if (!$scaled) throw new RuntimeException('No se pudo escalar la imagen');
+    $im = $scaled;
+    $ancho = imagesx($im);
+    $alto = imagesy($im);
   }
   $blanco = imagecolorallocate($im, 255, 255, 255);
   $negro = imagecolorallocate($im, 0, 0, 0);
